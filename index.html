@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="lv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#14202b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Izdienas pensija">
+<title>Izdienas pensijas kalkulators</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a precise personal statement for IeM service officers
+   IDEA the officer's service record: a dienesta gaita line from today to pension, like a stamped service card
+   PICTURE the live service track (served / still to serve / pension until 65) with the big remaining-time figure and a pension % meter
+   COLOUR white ground, deep uniform-navy ink #14202b, Latvian carmine #9e2a2f as the one accent, muted green for pension time
+   TYPE Manrope 800 display + Manrope text
+   LAYOUT laptop: inputs panel left (380px), result column right; phone: title, inputs, result, slim sticky result bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f141a);--ink:light-dark(#14202b,#e8edf2);--mut:light-dark(#566472,#9aa8b6);--line:light-dark(#e2e6eb,#26303a);--panel:light-dark(#f4f6f8,#161d25);--acc:light-dark(#9e2a2f,#e5676d);--accs:light-dark(#f8e9ea,#3a1d20);--nav:light-dark(#1f3a5f,#8fb3e0);--grn:light-dark(#2f7d5b,#5fc597);--grs:light-dark(#e3f1ea,#173226);--warn:light-dark(#8a5a00,#f0c060);--warns:light-dark(#fff4d6,#33290f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin-inline:auto}
+header h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 10px;max-width:18ch}
+header p{margin:0;color:var(--mut);max-width:62ch}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);margin-top:28px}
+@media(min-width:900px){.grid{grid-template-columns:380px minmax(0,1fr);align-items:start}.form{position:sticky;top:16px}}
+.form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.f{margin-bottom:18px}
+.f>label,.f>.lab{display:block;font-weight:700;margin-bottom:6px}
+.f small{display:block;color:var(--mut);font-size:13px;margin-top:4px;line-height:1.4}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.in{position:relative}
+.in input{width:100%;font:inherit;font-size:16px;padding:10px 56px 10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);height:46px;font-variant-numeric:tabular-nums}
+.in input:focus{outline:2px solid var(--acc);outline-offset:1px;border-color:transparent}
+.in span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:14px;pointer-events:none}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:600;cursor:pointer}
+.chk input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;font-size:15px;border-radius:8px;padding:10px 14px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;transition:background-color .15s}
+button:hover{background:var(--panel)}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.res{display:grid;gap:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.4vw,24px);background:var(--bg)}
+.tag{display:inline-block;background:var(--accs);color:var(--acc);font-weight:700;font-size:14px;border-radius:6px;padding:3px 10px}
+.big{font-size:clamp(40px,7vw,68px);font-weight:800;line-height:1;letter-spacing:-.03em;margin:14px 0 6px;font-variant-numeric:tabular-nums}
+.big.ok{color:var(--grn)}
+.lead{font-size:17px;margin:0;color:var(--ink)}
+.lead b{white-space:nowrap}
+.track{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:22px 0 10px;background:var(--panel)}
+.track div{height:100%;transition:width .3s ease-out}
+.s1{background:var(--nav)}.s2{background:var(--acc)}.s3{background:var(--grn)}
+.miles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px}
+.mi{border-left:3px solid var(--c);padding-left:10px}
+.mi b{display:block;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mi span{color:var(--mut);font-size:14px;line-height:1.35;display:block}
+.pct{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.pct .big{margin:6px 0}
+.eur{font-size:22px;font-weight:700;color:var(--mut);white-space:nowrap}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--panel);margin:14px 0 6px;overflow:hidden}
+.meter div{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:7px;transition:width .3s ease-out}
+.scale{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px;font-weight:800}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:12px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
+.row .bar{height:10px;border-radius:5px;background:var(--panel);overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--grn)}
+.row.cur .bar i{background:var(--acc)}
+.row.cur{font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td{padding:9px 0;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--mut);padding-right:16px;width:45%}
+td:last-child{font-weight:600}
+.note{background:var(--warns);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px;line-height:1.45}
+.note:empty{display:none}
+.alt{background:var(--panel);border-radius:8px;padding:12px 14px;font-size:15px;margin-top:12px}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:700}
+.foot{color:var(--mut);font-size:13px;line-height:1.5}
+.sticky{display:none}
+@media(max-width:899px){.sticky{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);color:var(--bg);padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));justify-content:space-between;gap:12px;font-weight:700;font-size:15px}.sticky b{white-space:nowrap}body{padding-bottom:64px}}
+@media(prefers-reduced-motion:reduce){.track div,.meter div{transition:none}}
+</style>
+
+<div class="band">
+<header>
+<h1>Izdienas pensijas kalkulators</h1>
+<p>Ievadi savu vecumu un stāžu šodien. Kalkulators noteiks, kura pārejas kārtība uz tevi attiecas no 2027. gada, cik ilgi vēl jādienē un kādu izdienas pensijas apmēru vari sagaidīt.</p>
+</header>
+
+<div class="grid">
+<form class="form" id="frm" autocomplete="off">
+ <div class="f"><span class="lab">Tavs vecums šodien</span>
+  <div class="pair"><div class="in"><input id="ay" type="number" inputmode="numeric" min="18" max="75" aria-label="Vecums, gadi"><span>gadi</span></div><div class="in"><input id="am" type="number" inputmode="numeric" min="0" max="11" aria-label="Vecums, mēneši"><span>mēn.</span></div></div>
+ </div>
+ <div class="f"><span class="lab">Izdienas stāžs</span>
+  <div class="pair"><div class="in"><input id="zy" type="number" inputmode="numeric" min="0" max="50" aria-label="Izdienas stāžs, gadi"><span>gadi</span></div><div class="in"><input id="zm" type="number" inputmode="numeric" min="0" max="11" aria-label="Izdienas stāžs, mēneši"><span>mēn.</span></div></div>
+  <small>Stāžs, kas dod tiesības uz izdienas pensiju, kā to uzskaita tava iestāde.</small>
+ </div>
+ <div class="f"><span class="lab">Kopējais apdrošināšanas stāžs</span>
+  <div class="pair"><div class="in"><input id="ky" type="number" inputmode="numeric" min="0" max="60" aria-label="Kopējais stāžs, gadi"><span>gadi</span></div><div class="in"><input id="km" type="number" inputmode="numeric" min="0" max="11" aria-label="Kopējais stāžs, mēneši"><span>mēn.</span></div></div>
+  <small>Kopā ar pielīdzināto stāžu. Redzams VSAA portālā latvija.gov.lv.</small>
+ </div>
+ <details>
+  <summary>Papildu dati (nav obligāti)</summary>
+  <div class="f" style="margin-top:14px"><span class="lab">Dienests tieši IeM sistēmā</span>
+   <div class="pair"><div class="in"><input id="iy" type="number" inputmode="numeric" min="0" max="50" placeholder="=" aria-label="IeM dienests, gadi"><span>gadi</span></div><div class="in"><input id="im" type="number" inputmode="numeric" min="0" max="11" aria-label="IeM dienests, mēneši"><span>mēn.</span></div></div>
+   <small>Ja tukšs, pieņem, ka tas ir vienāds ar izdienas stāžu.</small>
+  </div>
+  <div class="f"><label for="sal">Vidējā mēneša darba samaksa</label>
+   <div class="in"><input id="sal" type="number" inputmode="decimal" min="0" step="10" placeholder="piem. 1800"><span>€</span></div>
+   <small>Lai redzētu aptuveno pensiju eiro.</small>
+  </div>
+  <div class="f"><label class="chk"><input type="checkbox" id="sp"> Amats, kuram MK noteiktais amata pienākumu izpildes vecums ir līdz 50 gadiem</label>
+   <small>Pārejas noteikumu 35. punkts. Šādi amati pašlaik nav noteikti.</small>
+  </div>
+ </details>
+ <hr>
+ <div class="btns"><button type="button" id="ex">Ielikt piemēru</button><button type="button" id="clr">Notīrīt</button></div>
+</form>
+
+<section class="res" aria-live="polite">
+ <div class="card">
+  <span class="tag" id="grp">—</span>
+  <div class="big" id="left">—</div>
+  <p class="lead" id="leadtxt">Ievadi vecumu un stāžu.</p>
+  <div class="track" aria-hidden="true"><div class="s1" id="t1"></div><div class="s2" id="t2"></div><div class="s3" id="t3"></div></div>
+  <div class="miles" id="miles"></div>
+  <div class="note" id="note"></div>
+ </div>
+
+ <div class="card">
+  <h2 id="pcth">Izdienas pensijas apmērs</h2>
+  <div class="pct"><div class="big" id="pct">—</div><div class="eur" id="eur"></div></div>
+  <div class="meter"><div id="mtr" style="width:0"></div></div>
+  <div class="scale"><span>0 %</span><span id="mxl">maks. 80 %</span></div>
+  <p class="foot" id="pctx" style="margin:10px 0 0"></p>
+  <div class="alt" id="alt" hidden></div>
+ </div>
+
+ <div class="card">
+  <h2>Ja dienēsi ilgāk</h2>
+  <div class="rows" id="rows"></div>
+ </div>
+
+ <div class="card">
+  <h2 id="ruleh">Tev piemērojamie nosacījumi</h2>
+  <div style="overflow-x:auto"><table><tbody id="rules"></tbody></table></div>
+ </div>
+
+ <p class="foot">Aprēķins ir informatīvs un pieņem, ka dienests turpinās bez pārtraukuma. Balstīts uz likuma „Par izdienas pensijām Iekšlietu ministrijas sistēmas darbiniekiem ar speciālajām dienesta pakāpēm” 5. pantu un pārejas noteikumu 33.–40. punktu (03.12.2025. redakcijā). Vecuma pensijas vecums pieņemts 65 gadi. Precīzu lēmumu pieņem VSAA.</p>
+</section>
+</div>
+</div>
+<div class="sticky" id="stk"><span>Līdz izdienas pensijai</span><b id="stkv">—</b></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const IDS=['ay','am','zy','zm','ky','km','iy','im','sal'];
+const EX={ay:42,am:3,zy:16,zm:4,ky:21,km:7,iy:'',im:'',sal:1800};
+const today=new Date();today.setHours(0,0,0,0);
+const REF=new Date(2026,11,31);
+const AGE_T=y=>y<=2026?600:y>=2036?660:600+6*(y-2026);
+const STAZ_T=y=>y<=2026?240:y>=2036?300:240+6*(y-2026);
+const addM=(d,m)=>{const r=new Date(d.getFullYear(),d.getMonth()+m,1);const last=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(d.getDate(),last));return r};
+const mBetween=(a,b)=>(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()-(b.getDate()<a.getDate()?1:0);
+const ym=m=>{m=Math.max(0,Math.round(m));const y=Math.floor(m/12),r=m%12;return (y?y+' g.':'')+(y&&r?' ':'')+(r?r+' mēn.':'')||'0 mēn.'};
+const dt=d=>String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+const eur=v=>new Intl.NumberFormat('lv-LV',{maximumFractionDigits:0}).format(v)+' €';
+const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
+
+function rules(g,sp){
+ const S5='Pēdējie 5 gadi, neņemot vērā pēdējos 2 mēnešus',S120='120 mēneši, neietverot pēdējos 2 mēnešus';
+ const DIFF='Pēc vecuma pensijas piešķiršanas izmaksā starpību starp izdienas un vecuma pensiju';
+ if(g==='36')return{name:'Pārejas noteikumu 36. punkts',age:()=>600,staz:()=>240,over:()=>240,base:55,max:80,rel:40,kop:true,sal:'Pēdējie 5 gadi pirms atbrīvošanas',after:DIFF,out:'80 % no ārpus IeM nostrādātā laika (ja IeM nodienēti vismaz 10 gadi)',ageTxt:'50 gadi',stazTxt:'20 gadi'};
+ if(g==='37')return{name:'Pārejas noteikumu 37. punkts',age:()=>600,staz:()=>240,over:()=>240,base:55,max:80,rel:40,kop:true,sal:S5,after:DIFF,out:'80 % no ārpus IeM nostrādātā laika (ja IeM nodienēti vismaz 10 gadi)',ageTxt:'50 gadi',stazTxt:'20 gadi'};
+ if(g==='38')return{name:'Pārejas noteikumu 38. punkts',age:sp?()=>600:AGE_T,staz:STAZ_T,over:STAZ_T,base:55,max:80,rel:40,kop:true,sal:S5,after:DIFF,out:'80 % no ārpus IeM nostrādātā laika (ja IeM nodienēti vismaz 10 gadi)',ageTxt:sp?'50 gadi (35. punkts)':'50 → 55 gadi pakāpeniski',stazTxt:'20 → 25 gadi pakāpeniski'};
+ if(g==='39')return{name:'Pārejas noteikumu 39. punkts',age:sp?()=>600:AGE_T,staz:STAZ_T,over:()=>300,base:45,max:70,rel:35,kop:false,sal:S120,after:DIFF,out:'80 % no ārpus IeM nostrādātā laika (ja IeM nodienēti vismaz 10 gadi)',ageTxt:sp?'50 gadi (35. punkts)':'50 → 55 gadi pakāpeniski',stazTxt:'20 → 25 gadi pakāpeniski'};
+ return{name:'Vispārējā kārtība no 01.01.2027.',age:sp?()=>600:()=>660,staz:sp?STAZ_T:()=>300,over:()=>300,base:45,max:70,rel:35,kop:false,sal:S120,after:'Izdienas pensijas izmaksu pārtrauc atbilstoši likuma 9. pantam',out:'Līdz 20 % no kopējā izdienas stāža',ageTxt:sp?'50 gadi (35. punkts)':'55 gadi',stazTxt:sp?'20 → 25 gadi pakāpeniski':'25 gadi'};
+}
+
+function calc(){
+ const ay=num('ay'),zy=num('zy'),ky=num('ky');
+ if(ay===null||zy===null){return null}
+ const age=ay*12+(num('am')||0),izd=zy*12+(num('zm')||0);
+ const kop=ky===null?izd:ky*12+(num('km')||0);
+ const iem=num('iy')===null?izd:num('iy')*12+(num('im')||0);
+ const sp=$('sp').checked,sal=num('sal');
+ const d=mBetween(today,REF);
+ const A=age+d,Z=izd+d,K=kop+d,I=iem+d;
+ const notes=[];
+ let g,why;
+ if(Z<=0){g='gen';why='Dienests uzsākts pēc 31.12.2026., tāpēc piemēro vispārējo kārtību.'}
+ else if((Z>=240&&A>=600)||(K>=300&&I>=150&&A>=600)){g='36';why='Uz 31.12.2026. tev jau būs tiesības uz izdienas pensiju (vismaz 20 gadu izdiena un 50 gadu vecums vai kopējā stāža nosacījumi).'}
+ else{
+  const gz=Z>180?37:Z>=120?38:39, gk=K>240?37:K>=180?38:39;
+  const best=Math.min(gz,gk);g=String(best);
+  const by=gz<=gk?'izdienas stāžs uz 31.12.2026. būs '+ym(Z):'kopējais apdrošināšanas stāžs uz 31.12.2026. būs '+ym(K);
+  why='Noteicošais: '+by+'.';
+  if((Z===180&&gk>37)||(K===240&&gz>37))notes.push('Tieši 15 gadu izdiena vai tieši 20 gadu kopējais stāžs uz 31.12.2026. pārejas noteikumos nav nepārprotami aptverts. Šeit izmantota piesardzīgākā kārtība; ieteicams individuāls juridisks izvērtējums.');
+ }
+ if(kop<izd&&ky!==null)notes.push('Kopējais apdrošināšanas stāžs parasti nav mazāks par izdienas stāžu. Pārbaudi ievadītos datus.');
+ if(izd>age-12*16)notes.push('Izdienas stāžs šķiet pārāk liels šim vecumam. Pārbaudi ievadītos datus.');
+ const R=rules(g,sp);
+ const pctAt=(z,y)=>Math.min(R.max,R.base+2*Math.max(0,Math.floor((z-R.over(y))/12)));
+ let m1=null,m2=null;
+ for(let m=0;m<=720;m++){const y=addM(today,m).getFullYear();if(age+m>=R.age(y)&&izd+m>=R.staz(y)){m1=m;break}}
+ if(R.kop)for(let m=0;m<=720;m++){const y=addM(today,m).getFullYear();if(kop+m>=300&&iem+m>=150&&age+m>=R.age(y)){m2=m;break}}
+ const m65=Math.max(0,780-age);
+ return{age,izd,kop,iem,sp,sal,g,why,R,m1,m2,m65,pctAt,notes};
+}
+
+function render(){
+ save();
+ const c=calc();
+ if(!c){$('grp').textContent='—';$('left').textContent='—';$('left').className='big';$('leadtxt').textContent='Ievadi vecumu un izdienas stāžu.';['t1','t2','t3'].forEach(i=>$(i).style.width='0');$('miles').innerHTML='';$('note').textContent='';$('pct').textContent='—';$('eur').textContent='';$('mtr').style.width='0';$('pctx').textContent='';$('alt').hidden=true;$('rows').innerHTML='';$('rules').innerHTML='';$('stkv').textContent='—';return}
+ const{R,m1,m2,m65,age,izd,sal}=c;
+ $('grp').textContent=R.name;
+ // izdienas path has priority; total-insurance path only when the izdienas condition is not yet met
+ const kopMode=R.kop&&m2!==null&&m2<=m65&&(m1===null||m2<m1);
+ const m=kopMode?m2:m1;
+ const pctK=z=>Math.min(R.max,40+1.5*Math.max(0,Math.floor((z-150)/12)));
+ const pctF=(z,y)=>kopMode?pctK(z):c.pctAt(z,y);
+ if(m===null||m>m65){
+  $('left').textContent='Nesasniedz';$('left').className='big';
+  $('leadtxt').textContent='Turpinot dienestu, izdienas pensijas nosacījumi netiek izpildīti līdz 65 gadu vecumam.';
+  $('stkv').textContent='nesasniedz';
+ }else if(m===0){
+  $('left').textContent='Tiesības jau ir';$('left').className='big ok';
+  $('leadtxt').innerHTML='Tu jau izpildi nosacījumus izdienas pensijas piešķiršanai. '+esc(c.why);
+  $('stkv').textContent='tiesības ir';
+ }else{
+  const d=addM(today,m),y=d.getFullYear();
+  $('left').textContent=ym(m);$('left').className='big';
+  $('leadtxt').innerHTML=(kopMode
+   ?'vēl jādienē. Tiesības uz izdienas pensiju pēc kopējā apdrošināšanas stāža no <b>'+dt(d)+'</b>, kad tev būs <b>'+ym(age+m)+'</b>, kopējais stāžs <b>'+ym(c.kop+m)+'</b> un IeM dienests <b>'+ym(c.iem+m)+'</b>; izdienas stāža nosacījums tad vēl nebūs izpildīts. '+c.why
+   :'vēl jādienē. Tiesības uz izdienas pensiju no <b>'+dt(d)+'</b>, kad tev būs <b>'+ym(age+m)+'</b> un izdienas stāžs <b>'+ym(izd+m)+'</b>; tajā gadā nepieciešams vismaz '+ym(R.age(y))+' vecums un '+ym(R.staz(y))+' izdiena. '+c.why).replace(/\.\./g,'.');
+  $('stkv').textContent=ym(m);
+ }
+ const end=Math.max(m65,(m??0)+1,1),mm=m===null?m65:Math.min(m,m65);
+ const tot=izd+end;
+ $('t1').style.width=(izd/tot*100)+'%';$('t2').style.width=(mm/tot*100)+'%';$('t3').style.width=((end-mm)/tot*100)+'%';
+ const mi=[['var(--nav)',ym(izd),'nodienēts līdz šodienai']];
+ if(m!==null&&m<=m65)mi.push(['var(--acc)',dt(addM(today,m)),m===0?'tiesības uz pensiju jau ir':'tiesības uz izdienas pensiju']);
+ mi.push(['var(--grn)',dt(addM(today,m65)),'65 gadi, vecuma pensija']);
+ $('miles').innerHTML=mi.map(x=>'<div class="mi" style="--c:'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('');
+ $('note').textContent=c.notes.join(' ');
+ // pension %
+ const ok=m!==null&&m<=m65;
+ const y1=ok?addM(today,m).getFullYear():2027;
+ const z1=izd+(ok?m:0);
+ const p=ok?pctF(z1,y1):null;
+ const pf=v=>String(v).replace('.',',');
+ $('pct').textContent=ok?pf(p)+' %':'—';
+ $('eur').textContent=ok&&sal?'≈ '+eur(sal*p/100)+' mēnesī':'';
+ $('mtr').style.width=ok?(p/80*100)+'%':'0';
+ $('mxl').textContent='maks. '+R.max+' %';
+ $('pctx').textContent=ok?(kopMode
+  ?'Aprēķins pēc kopējā apdrošināšanas stāža (nepieciešami 25 gadi kopējā stāža, no tiem vismaz 12 g. 6 mēn. IeM sistēmā). No vidējās darba samaksas ('+R.sal.toLowerCase()+'): 40 % + 1,5 % par katru pilnu izdienas stāža gadu virs 12 gadiem un 6 mēnešiem, ne vairāk kā '+R.max+' %.'
+  :'No vidējās darba samaksas ('+R.sal.toLowerCase()+'). Pamatapmērs '+R.base+' % + 2 % par katru pilnu izdienas gadu virs '+ym(R.over(y1))+', ne vairāk kā '+R.max+' %.')
+  +(sal?' Summa eiro ir provizoriska un aprēķināta, pamatojoties uz ievadīto vidējo mēneša darba samaksu.':''):'';
+ // both bases met at the same time: law sets no clear priority, so no free choice is offered
+ let vs='';
+ if(ok&&!kopMode&&R.kop&&m2!==null&&m2<=m)vs='Tu vienlaikus atbilsti arī kopējā apdrošināšanas stāža nosacījumiem (25 gadi kopējā stāža, no tiem vismaz 12 g. 6 mēn. IeM). Likumā nav nepārprotami noteikta viena aprēķina veida prioritāte, tādēļ piemērojamais aprēķina veids precizējams VSAA.';
+ else if(ok&&kopMode&&m1!==null&&m1<=m65)vs='No '+dt(addM(today,m1))+' izpildīsies arī izdienas stāža nosacījumi. Likumā nav nepārprotami noteikta viena aprēķina veida prioritāte, tādēļ, ja atbilsti abiem, piemērojamais aprēķina veids precizējams VSAA.';
+ $('alt').hidden=!vs;$('alt').textContent=vs;
+ // longer service
+ if(ok){
+  let html='',n=0;
+  for(;n<=10;n++){const zz=z1+12*n,yy=y1+n,pp=pctF(zz,yy);
+   html+='<div class="row'+(n===0?' cur':'')+'"><span>'+(n===0?'Pirmajā iespējamā dienā':'+'+n+' g. ('+ym(age+m+12*n).replace(/ \d+ mēn\./,'')+')')+'</span><div class="bar"><i style="width:'+(pp/R.max*100)+'%"></i></div><span>'+pf(pp)+' %'+(sal?' · '+eur(sal*pp/100):'')+'</span></div>';
+   if(pp>=R.max)break}
+  $('rows').innerHTML=html+(n<=10?'<p class="foot" style="margin:6px 0 0">Maksimālais apmērs sasniegts.</p>':'')+(sal?'<p class="foot" style="margin:6px 0 0">Summas eiro ir provizoriskas un aprēķinātas, pamatojoties uz ievadīto vidējo mēneša darba samaksu.</p>':'');
+ }else $('rows').innerHTML='<p class="foot">Nav aprēķināms.</p>';
+ // rules table
+ const rr=[['Vecums pensijas piešķiršanai',R.ageTxt],['Minimālais izdienas stāžs',R.stazTxt],['Pamatapmērs',R.base+' %'],['Maksimālais apmērs',R.max+' %'],['Atbrīvojot veselības stāvokļa vai darbinieku skaita samazināšanas dēļ',R.rel+' % (vecuma prasību nepiemēro)'],['Darba samaksas periods',R.sal],['Ārpus dienesta nostrādātais laiks',R.out],['Sasniedzot vecuma pensijas vecumu',R.after],['Atkārtota nodarbinātība','No 01.01.2026. izmaksu pārtrauc, sākot dienestu amatā ar tiesībām uz izdienas pensiju (33. punkts)']];
+ $('ruleh').textContent='Tev piemērojamie nosacījumi: '+R.name.replace('Pārejas noteikumu ','');
+ $('rules').innerHTML=rr.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('');
+}
+function esc(s){return String(s).replace(/\.\./g,'.').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function save(){try{const o={};IDS.forEach(i=>o[i]=$(i).value);o.sp=$('sp').checked;localStorage.setItem('izd-pens',JSON.stringify(o))}catch(e){}}
+function fill(o){IDS.forEach(i=>$(i).value=o[i]??'');$('sp').checked=!!o.sp}
+let saved=null;try{saved=JSON.parse(localStorage.getItem('izd-pens'))}catch(e){}
+fill(saved&&saved.ay!==''?saved:EX);
+$('frm').addEventListener('input',render);
+$('frm').addEventListener('submit',e=>e.preventDefault());
+$('ex').addEventListener('click',()=>{fill(EX);render()});
+$('clr').addEventListener('click',()=>{fill({});render();$('ay').focus()});
+render();
+}
+</script>
+
+</html>
